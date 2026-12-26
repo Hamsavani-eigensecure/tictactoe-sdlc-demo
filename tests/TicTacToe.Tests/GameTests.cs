@@ -21,6 +21,8 @@ public class GameTests
     private const string OutOfRange = "Out of range. Type a number from 1 to 9.";
 
     private const string Goodbye = "Thanks for playing. Goodbye!\n";
+    private const string ReplayPrompt = "Play again? (y/n): ";
+    private const string PleaseTypeYOrN = "Please type y or n.\n";
 
     private const string XWins = "Player X wins!";
     private const string OWins = "Player O wins!";
@@ -80,6 +82,14 @@ public class GameTests
         var (output, _) = Play("q");
 
         Assert.StartsWith(EmptyBoard + PromptX, output);
+    }
+
+    [Fact]
+    public void R2_ReplayAfterOWins_StartsWithPlayerX()
+    {
+        var (output, _) = Play(Then(OWinMoves, "y", "q"));
+
+        Assert.EndsWith(OWins + "\n" + ReplayPrompt + EmptyBoard + PromptX + Goodbye, output);
     }
 
     [Fact]
@@ -340,6 +350,84 @@ public class GameTests
         Assert.EndsWith(PromptO + Goodbye, output);
         Assert.DoesNotContain("wins!", output);
         Assert.DoesNotContain(Draw, output);
+    }
+
+    [Theory]
+    [InlineData("q")]
+    [InlineData("Q")]
+    public void R14_QuitAtReplayPrompt_SaysGoodbye(string answer)
+    {
+        var (output, _) = Play(Then(XWinMoves, answer));
+
+        Assert.EndsWith(XWins + "\n" + ReplayPrompt + Goodbye, output);
+    }
+
+    [Fact]
+    public void R15_AfterWin_ShowsReplayPrompt()
+    {
+        var (output, _) = Play(Then(XWinMoves, "n"));
+
+        Assert.EndsWith(XWins + "\n" + ReplayPrompt + Goodbye, output);
+    }
+
+    [Fact]
+    public void R15_AfterDraw_ShowsReplayPrompt()
+    {
+        var (output, _) = Play(Then(DrawMoves, "n"));
+
+        Assert.EndsWith(Draw + "\n" + ReplayPrompt + Goodbye, output);
+    }
+
+    [Theory]
+    [InlineData("y")]
+    [InlineData("Y")]
+    [InlineData(" y ")]
+    public void R16_Yes_StartsNewGame(string answer)
+    {
+        var (output, _) = Play(Then(XWinMoves, answer, "q"));
+
+        Assert.EndsWith(ReplayPrompt + EmptyBoard + PromptX + Goodbye, output);
+        Assert.Equal(7, BoardCount(output));
+    }
+
+    [Theory]
+    [InlineData("n")]
+    [InlineData("N")]
+    [InlineData(" N ")]
+    public void R16_No_SaysGoodbyeAndEnds(string answer)
+    {
+        var (output, _) = Play(Then(XWinMoves, answer, "5"));
+
+        Assert.EndsWith(XWins + "\n" + ReplayPrompt + Goodbye, output);
+        Assert.Equal(6, BoardCount(output));
+    }
+
+    [Theory]
+    [InlineData("maybe")]
+    [InlineData("")]
+    [InlineData("yes")]
+    [InlineData("5")]
+    public void R17_OtherAnswer_ShowsPleaseTypeYOrN_AndAsksAgain(string answer)
+    {
+        var (output, _) = Play(Then(XWinMoves, answer, "n"));
+
+        Assert.EndsWith(ReplayPrompt + PleaseTypeYOrN + ReplayPrompt + Goodbye, output);
+    }
+
+    [Fact]
+    public void R18_EndOfInputAtReplayPrompt_SaysGoodbye()
+    {
+        var (output, _) = Play(XWinMoves);
+
+        Assert.EndsWith(XWins + "\n" + ReplayPrompt + Goodbye, output);
+    }
+
+    [Fact]
+    public void R19_AnswerNo_ReturnsZero()
+    {
+        var (_, exitCode) = Play(Then(DrawMoves, "n"));
+
+        Assert.Equal(0, exitCode);
     }
 
     [Fact]

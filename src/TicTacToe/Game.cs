@@ -18,11 +18,12 @@ public sealed class Game
 
     public int Run()
     {
-        if (!PlayOneGame())
+        while (PlayOneGame() && AskReplay())
         {
-            _output.WriteLine(Goodbye);
+            // Every way out (q, n, end of input) ends with the same goodbye.
         }
 
+        _output.WriteLine(Goodbye);
         return 0;
     }
 
@@ -79,6 +80,27 @@ public sealed class Game
             }
 
             _output.WriteLine(error);
+        }
+    }
+
+    // Returns true to play again, false to quit.
+    private bool AskReplay()
+    {
+        while (true)
+        {
+            _output.Write("Play again? (y/n): ");
+            var answer = _input.ReadLine()?.Trim(' ');
+            if (IsQuit(answer) || answer is "n" or "N")
+            {
+                return false;
+            }
+
+            if (answer is "y" or "Y")
+            {
+                return true;
+            }
+
+            _output.WriteLine("Please type y or n.");
         }
     }
 
