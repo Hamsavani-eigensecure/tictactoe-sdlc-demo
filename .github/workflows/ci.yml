@@ -27,3 +27,6 @@ jobs:
 
       - name: Test
         run: dotnet test --no-build
+
+      - name: Check formatting
+        run: dotnet format --verify-no-changes
