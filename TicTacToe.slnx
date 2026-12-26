@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/TicTacToe.Core/TicTacToe.Core.csproj" />
+    <Project Path="src/TicTacToe.Web/TicTacToe.Web.csproj" />
     <Project Path="src/TicTacToe/TicTacToe.csproj" />
   </Folder>
   <Folder Name="/tests/">
