@@ -20,6 +20,8 @@ public class GameTests
     private const string DigitsOnly = "Invalid entry. Use digits only.";
     private const string OutOfRange = "Out of range. Type a number from 1 to 9.";
 
+    private const string Goodbye = "Thanks for playing. Goodbye!\n";
+
     private const string XWins = "Player X wins!";
     private const string OWins = "Player O wins!";
     private const string Draw = "It's a draw!";
@@ -317,5 +319,66 @@ public class GameTests
 
         Assert.Equal(6, CountOf(output, PromptX));
         Assert.Contains(BoardAfterX5 + PromptO, output);
+    }
+
+    [Theory]
+    [InlineData("q")]
+    [InlineData("Q")]
+    [InlineData(" q ")]
+    public void R14_QuitAtMovePrompt_SaysGoodbye(string entry)
+    {
+        var (output, _) = Play(entry);
+
+        Assert.Equal(EmptyBoard + PromptX + Goodbye, output);
+    }
+
+    [Fact]
+    public void R14_QuitMidGame_NoWinnerDeclared()
+    {
+        var (output, _) = Play("1", "4", "2", "q");
+
+        Assert.EndsWith(PromptO + Goodbye, output);
+        Assert.DoesNotContain("wins!", output);
+        Assert.DoesNotContain(Draw, output);
+    }
+
+    [Fact]
+    public void R18_EndOfInputAtFirstPrompt_SaysGoodbye()
+    {
+        var (output, _) = Play();
+
+        Assert.Equal(EmptyBoard + PromptX + Goodbye, output);
+    }
+
+    [Fact]
+    public void R18_EndOfInputAtMovePrompt_SaysGoodbye()
+    {
+        var (output, _) = Play("5");
+
+        Assert.Equal(EmptyBoard + PromptX + BoardAfterX5 + PromptO + Goodbye, output);
+    }
+
+    [Fact]
+    public void R18_EndOfInputAfterInvalidEntry_SaysGoodbye()
+    {
+        var (output, _) = Play("abc");
+
+        Assert.EndsWith(DigitsOnly + "\n" + PromptX + Goodbye, output);
+    }
+
+    [Fact]
+    public void R19_Quit_ReturnsZero()
+    {
+        var (_, exitCode) = Play("5", "q");
+
+        Assert.Equal(0, exitCode);
+    }
+
+    [Fact]
+    public void R19_EndOfInput_ReturnsZero()
+    {
+        var (_, exitCode) = Play("5");
+
+        Assert.Equal(0, exitCode);
     }
 }

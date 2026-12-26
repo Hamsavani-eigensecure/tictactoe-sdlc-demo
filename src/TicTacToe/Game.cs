@@ -1,8 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace TicTacToe;
 
 public sealed class Game
 {
     private const string RowDivider = "---+---+---";
+    private const string Goodbye = "Thanks for playing. Goodbye!";
 
     private readonly TextReader _input;
     private readonly TextWriter _output;
@@ -15,7 +18,11 @@ public sealed class Game
 
     public int Run()
     {
-        PlayOneGame();
+        if (!PlayOneGame())
+        {
+            _output.WriteLine(Goodbye);
+        }
+
         return 0;
     }
 
@@ -60,7 +67,7 @@ public sealed class Game
         {
             _output.Write($"Player {player}, choose a square (1-9) or q to quit: ");
             var entry = _input.ReadLine()?.Trim(' ');
-            if (entry is null || entry == "q")
+            if (IsQuit(entry))
             {
                 return null;
             }
@@ -74,6 +81,9 @@ public sealed class Game
             _output.WriteLine(error);
         }
     }
+
+    // End of input counts as quitting (R18).
+    private static bool IsQuit([NotNullWhen(false)] string? entry) => entry is null or "q" or "Q";
 
     // Checks the R13 table in order; returns the first matching message, or null if valid.
     private static string? ValidateMove(string entry, Board board, out int square)
