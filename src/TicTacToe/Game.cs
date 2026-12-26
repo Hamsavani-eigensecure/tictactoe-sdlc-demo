@@ -27,7 +27,7 @@ public sealed class Game
 
         while (true)
         {
-            var square = ReadMove(player);
+            var square = ReadMove(board, player);
             if (square is null)
             {
                 return;
@@ -39,17 +39,50 @@ public sealed class Game
         }
     }
 
-    // Returns the chosen square, or null when the player quits.
-    private int? ReadMove(Player player)
+    // Returns the chosen free square, or null when the player quits.
+    private int? ReadMove(Board board, Player player)
     {
-        _output.Write($"Player {player}, choose a square (1-9) or q to quit: ");
-        var entry = _input.ReadLine();
-        if (entry is null || entry == "q")
+        while (true)
         {
-            return null;
+            _output.Write($"Player {player}, choose a square (1-9) or q to quit: ");
+            var entry = _input.ReadLine()?.Trim(' ');
+            if (entry is null || entry == "q")
+            {
+                return null;
+            }
+
+            var error = ValidateMove(entry, board, out var square);
+            if (error is null)
+            {
+                return square;
+            }
+
+            _output.WriteLine(error);
+        }
+    }
+
+    // Checks the R13 table in order; returns the first matching message, or null if valid.
+    private static string? ValidateMove(string entry, Board board, out int square)
+    {
+        square = 0;
+        if (entry.Length == 0)
+        {
+            return "Nothing entered. Type a number from 1 to 9.";
         }
 
-        return entry[0] - '0';
+        // char.IsDigit would also accept non-ASCII digits, which the SPEC does not allow.
+        if (!entry.All(c => c is >= '0' and <= '9'))
+        {
+            return "Invalid entry. Use digits only.";
+        }
+
+        if (entry.Length != 1 || entry == "0")
+        {
+            return "Out of range. Type a number from 1 to 9.";
+        }
+
+        square = entry[0] - '0';
+        return board.IsFree(square) ? null : $"Square {square} is taken. Choose another.";
     }
 
     private void WriteBoard(Board board)

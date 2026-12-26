@@ -16,6 +16,10 @@ public class GameTests
     private const string PromptX = "Player X, choose a square (1-9) or q to quit: ";
     private const string PromptO = "Player O, choose a square (1-9) or q to quit: ";
 
+    private const string NothingEntered = "Nothing entered. Type a number from 1 to 9.";
+    private const string DigitsOnly = "Invalid entry. Use digits only.";
+    private const string OutOfRange = "Out of range. Type a number from 1 to 9.";
+
     private static (string Output, int ExitCode) Play(params string[] lines)
     {
         var input = new StringReader(string.Join("\n", lines));
@@ -79,6 +83,14 @@ public class GameTests
     }
 
     [Fact]
+    public void R8_InvalidEntry_BoardNotShownAgain()
+    {
+        var (output, _) = Play("x", "5", "5", "q");
+
+        Assert.Equal(2, BoardCount(output));
+    }
+
+    [Fact]
     public void R9_TakenSquaresShowMark_FreeShowNumber()
     {
         var (output, _) = Play("5", "1", "q");
@@ -105,5 +117,68 @@ public class GameTests
 
         Assert.Contains(BoardAfterX5 + PromptO, output);
         Assert.EndsWith(": ", PromptO);
+    }
+
+    [Fact]
+    public void R12_SpacesAroundMove_Accepted()
+    {
+        var (output, _) = Play("  5  ", "q");
+
+        Assert.StartsWith(EmptyBoard + PromptX + BoardAfterX5 + PromptO, output);
+    }
+
+    [Theory]
+    [InlineData("", NothingEntered)]
+    [InlineData("   ", NothingEntered)]
+    [InlineData("abc", DigitsOnly)]
+    [InlineData("-1", DigitsOnly)]
+    [InlineData("2.5", DigitsOnly)]
+    [InlineData("1 2", DigitsOnly)]
+    [InlineData("\t", DigitsOnly)]
+    [InlineData("0", OutOfRange)]
+    [InlineData("10", OutOfRange)]
+    [InlineData("05", OutOfRange)]
+    public void R13_InvalidEntry_ShowsMessage(string entry, string message)
+    {
+        var (output, _) = Play(entry, "q");
+
+        Assert.StartsWith(EmptyBoard + PromptX + message + "\n" + PromptX, output);
+    }
+
+    [Fact]
+    public void R13_TakenSquare_ShowsMessage()
+    {
+        var (output, _) = Play("5", "5", "q");
+
+        Assert.Contains(BoardAfterX5 + PromptO + "Square 5 is taken. Choose another.\n" + PromptO, output);
+    }
+
+    [Fact]
+    public void R13_InvalidEntry_ShowsExactlyOneMessage()
+    {
+        var (output, _) = Play("1 2", "q");
+
+        Assert.Equal(1, CountOf(output, DigitsOnly));
+        Assert.DoesNotContain(OutOfRange, output);
+        Assert.DoesNotContain(NothingEntered, output);
+    }
+
+    [Fact]
+    public void R13_InvalidEntry_SamePlayerAskedAgain_BoardUnchanged()
+    {
+        var (output, _) = Play("5", "5", "1", "q");
+
+        Assert.Contains(
+            PromptO + "Square 5 is taken. Choose another.\n" + PromptO + BoardAfterX5O1 + PromptX,
+            output);
+    }
+
+    [Fact]
+    public void R13_ManyInvalidEntries_ThenValid_Accepted()
+    {
+        var (output, _) = Play("a", "", "0", "99", "x1", "5", "q");
+
+        Assert.Equal(6, CountOf(output, PromptX));
+        Assert.Contains(BoardAfterX5 + PromptO, output);
     }
 }
