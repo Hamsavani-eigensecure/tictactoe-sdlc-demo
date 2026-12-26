@@ -19,7 +19,8 @@ public sealed class Game
         return 0;
     }
 
-    private void PlayOneGame()
+    // Returns true when the game ends in a win or draw, false when the player quits.
+    private bool PlayOneGame()
     {
         var board = new Board();
         var player = Player.X;
@@ -30,11 +31,24 @@ public sealed class Game
             var square = ReadMove(board, player);
             if (square is null)
             {
-                return;
+                return false;
             }
 
             board.TryPlace(square.Value, player);
             WriteBoard(board);
+
+            if (board.Winner() is { } winner)
+            {
+                _output.WriteLine($"Player {winner} wins!");
+                return true;
+            }
+
+            if (board.IsDraw())
+            {
+                _output.WriteLine("It's a draw!");
+                return true;
+            }
+
             player = Other(player);
         }
     }

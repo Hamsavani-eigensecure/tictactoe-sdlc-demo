@@ -20,6 +20,30 @@ public class GameTests
     private const string DigitsOnly = "Invalid entry. Use digits only.";
     private const string OutOfRange = "Out of range. Type a number from 1 to 9.";
 
+    private const string XWins = "Player X wins!";
+    private const string OWins = "Player O wins!";
+    private const string Draw = "It's a draw!";
+
+    // X takes 1-2-3 on its third move.
+    private static readonly string[] XWinMoves = ["1", "4", "2", "5", "3"];
+
+    // O takes 4-5-6 on its third move.
+    private static readonly string[] OWinMoves = ["1", "4", "2", "5", "9", "6"];
+
+    // Ends X O X / X O O / O X X with no line.
+    private static readonly string[] DrawMoves = ["1", "2", "3", "5", "4", "6", "8", "7", "9"];
+
+    // Ends X O X / O X O / O X X; X's 9th-square move completes 1-5-9.
+    private static readonly string[] NinthMoveWinMoves = ["1", "2", "3", "4", "5", "6", "8", "7", "9"];
+
+    private static string BoardText(string row1, string row2, string row3) =>
+        $"\n {row1}\n---+---+---\n {row2}\n---+---+---\n {row3}\n\n";
+
+    private static string[] Then(string[] moves, params string[] more) => [.. moves, .. more];
+
+    private static string After(string output, string marker) =>
+        output[(output.IndexOf(marker, StringComparison.Ordinal) + marker.Length)..];
+
     private static (string Output, int ExitCode) Play(params string[] lines)
     {
         var input = new StringReader(string.Join("\n", lines));
@@ -75,6 +99,103 @@ public class GameTests
     }
 
     [Fact]
+    public void R4_XCompletesLine_ShowsPlayerXWins()
+    {
+        var (output, _) = Play(Then(XWinMoves, "n"));
+
+        Assert.Contains(XWins, output);
+        Assert.DoesNotContain(OWins, output);
+    }
+
+    [Fact]
+    public void R4_OCompletesLine_ShowsPlayerOWins()
+    {
+        var (output, _) = Play(Then(OWinMoves, "n"));
+
+        Assert.Contains(OWins, output);
+        Assert.DoesNotContain(XWins, output);
+    }
+
+    [Fact]
+    public void R4_XFillsDiagonal_1_5_9_Wins()
+    {
+        var (output, _) = Play("1", "2", "5", "3", "9", "n");
+
+        Assert.Contains(BoardText("X | O | O", "4 | X | 6", "7 | 8 | X") + XWins + "\n", output);
+    }
+
+    [Fact]
+    public void R4_XFillsDiagonal_3_5_7_Wins()
+    {
+        var (output, _) = Play("3", "1", "5", "2", "7", "n");
+
+        Assert.Contains(BoardText("O | O | X", "4 | X | 6", "X | 8 | 9") + XWins + "\n", output);
+    }
+
+    [Fact]
+    public void R4_OFillsDiagonal_1_5_9_Wins()
+    {
+        var (output, _) = Play("2", "1", "3", "5", "7", "9", "n");
+
+        Assert.Contains(BoardText("O | X | X", "4 | O | 6", "X | 8 | O") + OWins + "\n", output);
+        Assert.DoesNotContain(XWins, output);
+    }
+
+    [Fact]
+    public void R4_OFillsDiagonal_3_5_7_Wins()
+    {
+        var (output, _) = Play("1", "3", "2", "5", "9", "7", "n");
+
+        Assert.Contains(BoardText("X | X | O", "4 | O | 6", "O | 8 | X") + OWins + "\n", output);
+        Assert.DoesNotContain(XWins, output);
+    }
+
+    [Fact]
+    public void R5_FullBoardNoWinner_ShowsDraw()
+    {
+        var (output, _) = Play(Then(DrawMoves, "n"));
+
+        Assert.Contains(Draw, output);
+        Assert.DoesNotContain("wins!", output);
+    }
+
+    [Fact]
+    public void R6_NinthMoveCompletesLine_ShowsWinNotDraw()
+    {
+        var (output, _) = Play(Then(NinthMoveWinMoves, "n"));
+
+        Assert.Contains(XWins, output);
+        Assert.DoesNotContain(Draw, output);
+    }
+
+    [Fact]
+    public void R7_AfterWin_NoMoreMovePrompts()
+    {
+        var (output, _) = Play(Then(XWinMoves, "6", "7", "n"));
+
+        Assert.Equal(5, CountOf(output, "choose a square"));
+        Assert.DoesNotContain("choose a square", After(output, XWins));
+    }
+
+    [Fact]
+    public void R7_AfterDraw_NoMoreMovePrompts()
+    {
+        var (output, _) = Play(Then(DrawMoves, "1", "n"));
+
+        Assert.Equal(9, CountOf(output, "choose a square"));
+        Assert.DoesNotContain("choose a square", After(output, Draw));
+    }
+
+    [Fact]
+    public void R8_FinalMove_BoardShownBeforeResult()
+    {
+        var (output, _) = Play(Then(XWinMoves, "n"));
+
+        Assert.Equal(6, BoardCount(output));
+        Assert.Contains(BoardText("X | X | X", "O | O | 6", "7 | 8 | 9") + XWins, output);
+    }
+
+    [Fact]
     public void R8_BoardShownAtStartAndAfterEveryValidMove()
     {
         var (output, _) = Play("1", "2", "3", "q");
@@ -117,6 +238,22 @@ public class GameTests
 
         Assert.Contains(BoardAfterX5 + PromptO, output);
         Assert.EndsWith(": ", PromptO);
+    }
+
+    [Fact]
+    public void R11_Win_MessageFollowsFinalBoard()
+    {
+        var (output, _) = Play(Then(OWinMoves, "n"));
+
+        Assert.Contains(BoardText("X | X | 3", "O | O | O", "7 | 8 | X") + OWins + "\n", output);
+    }
+
+    [Fact]
+    public void R11_Draw_MessageFollowsFinalBoard()
+    {
+        var (output, _) = Play(Then(DrawMoves, "n"));
+
+        Assert.Contains(BoardText("X | O | X", "X | O | O", "O | X | X") + Draw + "\n", output);
     }
 
     [Fact]
