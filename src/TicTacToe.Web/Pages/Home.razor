@@ -1,0 +1,53 @@
+﻿@page "/"
+
+<PageTitle>Tic Tac Toe</PageTitle>
+
+<main class="game">
+    <h1>Tic Tac Toe</h1>
+
+    <p class="status" role="status">@StatusText</p>
+
+    <div class="board" role="group" aria-label="Board">
+        @for (var square = 1; square <= 9; square++)
+        {
+            var number = square;
+            <button type="button"
+                    class="square"
+                    aria-label="Square @number"
+                    disabled="@(GameOver || !_board.IsFree(number))"
+                    @onclick="() => Play(number)">@_board.GetSquare(number)</button>
+        }
+    </div>
+
+    <button type="button" class="new-game" @onclick="NewGame">New game</button>
+</main>
+
+@code {
+    // Every rule (taken squares, wins, draws) comes from Board. The page only
+    // remembers whose turn it is and redraws.
+    private Board _board = new();
+    private Player _current = Player.X;
+
+    private bool GameOver => _board.Winner() is not null || _board.IsDraw();
+
+    private string StatusText =>
+        _board.Winner() is { } winner ? $"Player {winner} wins!"
+        : _board.IsDraw() ? "It's a draw!"
+        : $"Player {_current}'s turn";
+
+    private void Play(int square)
+    {
+        if (GameOver || !_board.TryPlace(square, _current))
+        {
+            return;
+        }
+
+        _current = _current == Player.X ? Player.O : Player.X;
+    }
+
+    private void NewGame()
+    {
+        _board = new Board();
+        _current = Player.X;
+    }
+}

@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\TicTacToe\TicTacToe.csproj" />
+    <ProjectReference Include="..\..\src\TicTacToe.Core\TicTacToe.Core.csproj" />
   </ItemGroup>
 
 </Project>
